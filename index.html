@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shot list studio</title>
+<style>
+  :root {
+    --paper: #F4EFEC; --ink: #111827; --blue: #345EB2;
+    --hot: #E94E2A; --warm: #EC881B; --muted: #9CA3AF; --line: #E5E7EB;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  header { background: var(--blue); color: var(--paper); padding: 28px 20px 24px; }
+  header .kicker { font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: #FFD9A8; }
+  header h1 { margin: 8px 0 6px; font-size: 30px; line-height: 1.15; }
+  header p { margin: 0; color: #DFE6F7; font-size: 15px; }
+  main { max-width: 980px; margin: 0 auto; padding: 22px 20px 80px; }
+  section { margin-top: 26px; }
+  h2 { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  textarea {
+    width: 100%; min-height: 150px; padding: 14px; border: 2px solid var(--line);
+    border-radius: 8px; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace;
+    background: #fff; color: var(--ink); resize: vertical;
+  }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+  button {
+    font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: 12px 18px;
+    background: var(--ink); color: var(--paper); cursor: pointer;
+  }
+  button.ghost { background: transparent; color: var(--ink); border: 2px solid var(--line); }
+  button:active { transform: translateY(1px); }
+  .file { font-size: 14px; color: var(--muted); }
+  .summary { display: flex; gap: 26px; flex-wrap: wrap; margin-top: 6px; }
+  .stat { min-width: 96px; }
+  .stat b { display: block; font-size: 30px; line-height: 1.1; }
+  .stat span { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+  .problems { border-left: 4px solid var(--hot); padding: 10px 14px; background: #fff; border-radius: 0 8px 8px 0; }
+  .problems p { margin: 4px 0; font-size: 15px; }
+  .ok { color: #2F6B4F; font-weight: 700; }
+  .strip { display: flex; align-items: flex-end; gap: 4px; height: 140px; padding: 10px 0; border-bottom: 2px solid var(--line); overflow: hidden; }
+  .bar { background: var(--ink); border-radius: 2px 2px 0 0; min-width: 4px; }
+  .bar.hold { background: var(--hot); }
+  .legend { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.hold td.num { color: var(--hot); font-weight: 700; }
+  details { margin-top: 6px; }
+  summary { cursor: pointer; color: var(--blue); font-size: 14px; }
+  pre { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px;
+        white-space: pre-wrap; font: 12px/1.55 ui-monospace, Menlo, Consolas, monospace; }
+  footer { max-width: 980px; margin: 0 auto; padding: 0 20px 60px; color: var(--muted); font-size: 13px; }
+  @media (max-width: 600px) {
+    header h1 { font-size: 24px; }
+    .stat b { font-size: 24px; }
+    th:nth-child(4), td:nth-child(4) { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">shot list studio</div>
+  <h1>Read a shot list, check it, see its rhythm.</h1>
+  <p>Paste a shot list or open a CSV. Nothing leaves this page: no server, no upload, no tracking.</p>
+</header>
+
+<main>
+  <section>
+    <h2>1. The list</h2>
+    <textarea id="input" spellcheck="false" placeholder="shot,duration_s,subject_action,camera_angle,camera_height,lens,lighting,movement,must_keep,acceptance
+1,0.50,hands open the sack,front above,counter height,tight 50mm,warm daylight,hands move,no,the print stays sharp"></textarea>
+    <div class="row">
+      <input type="file" id="file" accept=".csv,text/csv" class="file">
+      <button id="run">Read it</button>
+      <button id="sample" class="ghost">Load the sample</button>
+    </div>
+  </section>
+
+  <section id="result" hidden>
+    <h2>2. What it says</h2>
+    <div id="verdict"></div>
+    <div class="summary" id="summary"></div>
+  </section>
+
+  <section id="rhythm" hidden>
+    <h2>3. The rhythm</h2>
+    <div class="strip" id="strip"></div>
+    <div class="legend">Each bar is one shot. Width is its duration, orange bars are holds of 1.5s or more.</div>
+  </section>
+
+  <section id="shots" hidden>
+    <h2>4. Shots and prompts</h2>
+    <table>
+      <thead><tr><th>Shot</th><th>Duration</th><th>Action</th><th>Camera</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+</main>
+
+<footer>Same rules as the command line tools in ai-brand-film-workflow. Works offline.</footer>
+
+<script src="app.js"></script>
+<script>
+(function () {
+  var SAMPLE = [
+    "shot,duration_s,subject_action,camera_angle,camera_height,lens,lighting,movement,must_keep,acceptance",
+    "1,0.53,two hands untie the cloth tie on the sack mouth,\"front, close on the hands\",at the sack mouth,\"\",warm daylight from the left,\"hands move, camera still\",no,the tie comes undone and the print stays sharp",
+    "2,0.53,both hands pull the cloth aside,\"front, slightly closer\",at the opening,\"\",same warm daylight,\"hands pull wide\",no,the mouth opens fully",
+    "3,2.40,a hand pulls the sample scoop out,\"front, close on the scoop\",drum mouth height,\"\",warm interior light,\"scoop out and back, camera still\",yes,the scoop comes out full",
+    "4,2.43,pour-over ends on a scale with steam rising,\"slightly above, down at the scale\",above the counter,\"\",warm daylight from the right,\"drip, then stillness\",yes,the film can rest on the last frame"
+  ].join("\n");
+
+  var input = document.getElementById("input");
+  var file = document.getElementById("file");
+
+  function fmt(value) { return value.toFixed(2); }
+
+  function show(result) {
+    var verdict = document.getElementById("verdict");
+    var summary = document.getElementById("summary");
+    var strip = document.getElementById("strip");
+    var rows = document.getElementById("rows");
+
+    document.getElementById("result").hidden = false;
+    document.getElementById("rhythm").hidden = !result.stats;
+    document.getElementById("shots").hidden = !result.shots.length;
+
+    if (result.problems.length) {
+      verdict.className = "problems";
+      verdict.innerHTML = "<p><b>" + result.problems.length + " problem" +
+        (result.problems.length === 1 ? "" : "s") + "</b></p>" +
+        result.problems.map(function (p) {
+          return "<p>" + p.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</p>";
+        }).join("");
+    } else {
+      verdict.className = "problems";
+      verdict.style.borderLeftColor = "#2F6B4F";
+      verdict.innerHTML = "<p class=\"ok\">The list is usable.</p>";
+    }
+
+    if (result.stats) {
+      var s = result.stats;
+      summary.innerHTML = [
+        ["shots", s.shots], ["runtime", fmt(s.total) + "s"], ["mean cut", fmt(s.mean) + "s"],
+        ["median", fmt(s.median) + "s"], ["holds", s.holds.length ? s.holds.join(", ") : "none"],
+        ["under 0.6s", s.fast.length ? s.fast.join(", ") : "none"]
+      ].map(function (pair) {
+        return "<div class=\"stat\"><b>" + pair[1] + "</b><span>" + pair[0] + "</span></div>";
+      }).join("");
+
+      var longest = s.longest || 1;
+      strip.innerHTML = result.shots.map(function (row) {
+        var d = Number(row.duration_s) || 0;
+        var height = Math.max(6, Math.round(120 * d / longest));
+        return "<div class=\"bar" + (d >= 1.5 ? " hold" : "") + "\" style=\"height:" + height +
+          "px;flex:" + (d || 0.01) + " 1 0\" title=\"shot " + row.shot + ", " + fmt(d) + "s\"></div>";
+      }).join("");
+    }
+
+    rows.innerHTML = result.shots.map(function (row) {
+      var d = Number(row.duration_s) || 0;
+      var still = window.ShotlistStudio.stillPrompt(row);
+      var video = window.ShotlistStudio.videoPrompt(row);
+      return "<tr" + (d >= 1.5 ? " class=\"hold\"" : "") + ">" +
+        "<td class=\"num\">" + row.shot + "</td>" +
+        "<td class=\"num\">" + fmt(d) + "s</td>" +
+        "<td>" + row.subject_action + "<details><summary>prompts</summary><pre>" +
+        still + "\n\n" + video + "</pre></details></td>" +
+        "<td>" + (row.camera_angle || "") + "</td></tr>";
+    }).join("");
+  }
+
+  function run() {
+    show(window.ShotlistStudio.load(input.value));
+  }
+
+  document.getElementById("run").addEventListener("click", run);
+  document.getElementById("sample").addEventListener("click", function () {
+    input.value = SAMPLE;
+    run();
+  });
+  file.addEventListener("change", function () {
+    var chosen = file.files && file.files[0];
+    if (!chosen) { return; }
+    var reader = new FileReader();
+    reader.onload = function () { input.value = String(reader.result); run(); };
+    reader.readAsText(chosen);
+  });
+  input.value = SAMPLE;
+  run();
+})();
+</script>
+</body>
+</html>
